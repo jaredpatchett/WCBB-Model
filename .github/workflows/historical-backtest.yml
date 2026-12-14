@@ -1,0 +1,47 @@
+name: Historical odds backtest
+
+# Manual only. Pulls WNCAAB closing lines from Nov 2024 -> yesterday (paid
+# Odds API plan) and grades the model against them. Safe to re-run: days
+# already pulled are skipped, so a second run costs ~nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      max_credits:
+        description: "Max Odds API credits to spend this run (full history is ~19,500)"
+        default: "25000"
+      markets:
+        description: "Markets to pull (add ,h2h for moneylines = +50% cost)"
+        default: "spreads,totals"
+
+permissions:
+  contents: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Build game data
+        run: python scripts/data_pipeline.py
+      - name: Pull historical odds
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          MAX_CREDITS: ${{ inputs.max_credits }}
+          HIST_MARKETS: ${{ inputs.markets }}
+        run: python scripts/fetch_historical_odds.py
+      - name: Grade model vs closing lines
+        run: python scripts/backtest_hist.py
+      - name: Commit results
+        if: always()
+        run: |
+          git config user.name "wcbb-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/hist_odds data/hist_backtest_report.json data/hist_backtest_report.md || true
+          git diff --cached --quiet || git commit -m "Historical odds + backtest $(date -u +'%Y-%m-%d')"
+          git pull --rebase -q origin main || true
+          git push

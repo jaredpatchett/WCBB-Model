@@ -49,10 +49,11 @@ if _alias_file.exists():  # {"odds feed name": "ESPN display name"}
     ALIASES = json.loads(_alias_file.read_text())
 
 
-def norm_name(s: str) -> str:
+def norm_name(s: str, saint: bool = False) -> str:
     s = ALIASES.get(s, s)
     s = s.lower().replace("&", "and").replace("'", "")
-    s = re.sub(r"\bst\b\.?", "state", s)  # "Oklahoma St" / "Oklahoma St." -> state
+    # "Oklahoma St" -> state; with saint=True "St. Mary's" -> saint
+    s = re.sub(r"\bst\b\.?", "saint" if saint else "state", s)
     s = re.sub(r"\(.*?\)", "", s)
     return re.sub(r"[^a-z0-9]", "", s)
 
@@ -109,11 +110,13 @@ def match_odds(games: pd.DataFrame, events: list, teams: pd.DataFrame) -> pd.Dat
     loc = dict(zip(teams.team_id, teams.team))
     lookup = {}
     for ev in events:
-        key = (norm_name(ev["home_team"]), norm_name(ev["away_team"]))
-        lookup[key] = ev
+        for sh in (False, True):
+            for sa in (False, True):
+                key = (norm_name(ev["home_team"], sh), norm_name(ev["away_team"], sa))
+                lookup.setdefault(key, ev)
     def find(h, a):
-        cands = [(norm_name(disp.get(h, "")), norm_name(disp.get(a, ""))),
-                 (norm_name(loc.get(h, "")), norm_name(loc.get(a, "")))]
+        cands = [(norm_name(src.get(h, ""), sv), norm_name(src.get(a, ""), sv))
+                 for src in (disp, loc) for sv in (False, True)]
         for ch, ca in cands:
             if (ch, ca) in lookup:
                 return lookup[(ch, ca)], False
