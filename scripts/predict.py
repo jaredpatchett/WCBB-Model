@@ -51,7 +51,8 @@ if _alias_file.exists():  # {"odds feed name": "ESPN display name"}
 
 def norm_name(s: str) -> str:
     s = ALIASES.get(s, s)
-    s = s.lower().replace("&", "and").replace("st.", "state").replace("'", "")
+    s = s.lower().replace("&", "and").replace("'", "")
+    s = re.sub(r"\bst\b\.?", "state", s)  # "Oklahoma St" / "Oklahoma St." -> state
     s = re.sub(r"\(.*?\)", "", s)
     return re.sub(r"[^a-z0-9]", "", s)
 
@@ -181,6 +182,12 @@ def main():
             LOGS.mkdir(exist_ok=True)
             with open(LOGS / "odds_log.jsonl", "a") as f:
                 f.write(json.dumps({"pulled_at": now.isoformat(), "events": events}) + "\n")
+            # only pregame lines: drop events that have already tipped (in-game odds)
+            now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+            live = [e for e in events if e.get("commence_time", "") <= now_iso]
+            events = [e for e in events if e.get("commence_time", "") > now_iso]
+            if live:
+                print(f"skipped {len(live)} games already in progress")
             o = match_odds(up, events, teams)
             up = pd.concat([up, o], axis=1)
             odds_ok = True
