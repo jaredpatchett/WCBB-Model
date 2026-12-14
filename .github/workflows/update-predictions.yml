@@ -1,0 +1,32 @@
+name: Update WCBB predictions
+
+on:
+  schedule:
+    # Nov - Apr, twice a day (UTC): ~7:15am PT (early lines) and ~1:45pm PT (near tip)
+    - cron: "17 15 * 11,12,1,2,3,4 *"
+    - cron: "47 21 * 11,12,1,2,3,4 *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Predict
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python scripts/predict.py
+      - name: Commit outputs
+        run: |
+          git config user.name "wcbb-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add docs/data/latest.json logs/
+          git diff --cached --quiet || git commit -m "WCBB update $(date -u +'%Y-%m-%d %H:%M')"
+          git push
