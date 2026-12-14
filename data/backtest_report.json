@@ -3,96 +3,99 @@
     "lam": 3.0,
     "regress": 0.9,
     "halflife": null,
-    "blowout_start": 35.0,
+    "blowout_start": 999.0,
     "blowout_scale": 25.0,
-    "hca_prior": 3.0
+    "hca_prior": 3.0,
+    "mult": false,
+    "stretch": 0.0,
+    "stretch_from": 10.0
   },
   "seasons": {
     "2024": {
       "games": 5560,
-      "margin_mae": 9.728,
-      "margin_rmse": 12.358,
-      "margin_bias": -0.336,
-      "total_mae": 12.974,
-      "total_bias": -1.322,
-      "winner_acc": 0.7631
+      "margin_mae": 9.772,
+      "margin_rmse": 12.393,
+      "margin_bias": -0.65,
+      "total_mae": 13.03,
+      "total_bias": -1.812,
+      "winner_acc": 0.7624
     },
     "2025": {
       "games": 5282,
-      "margin_mae": 9.664,
-      "margin_rmse": 12.255,
-      "margin_bias": -0.225,
-      "total_mae": 12.89,
-      "total_bias": -0.933,
-      "winner_acc": 0.7707
+      "margin_mae": 9.73,
+      "margin_rmse": 12.312,
+      "margin_bias": -0.538,
+      "total_mae": 12.953,
+      "total_bias": -1.489,
+      "winner_acc": 0.7683
     },
     "2026": {
       "games": 5624,
-      "margin_mae": 9.807,
-      "margin_rmse": 12.434,
-      "margin_bias": 0.071,
-      "total_mae": 12.84,
-      "total_bias": -1.191,
-      "winner_acc": 0.768
+      "margin_mae": 9.832,
+      "margin_rmse": 12.45,
+      "margin_bias": -0.248,
+      "total_mae": 12.908,
+      "total_bias": -1.8,
+      "winner_acc": 0.7681
     }
   },
   "all": {
     "games": 16466,
-    "margin_mae": 9.734,
-    "margin_rmse": 12.351,
-    "margin_bias": -0.161,
-    "total_mae": 12.901,
-    "total_bias": -1.153,
-    "winner_acc": 0.7672
+    "margin_mae": 9.779,
+    "margin_rmse": 12.387,
+    "margin_bias": -0.477,
+    "total_mae": 12.963,
+    "total_bias": -1.704,
+    "winner_acc": 0.7662
   },
   "buckets": [
     {
       "bucket": "[0, 5)",
-      "games": 4908,
-      "pred": 2.44,
-      "actual": 2.39,
-      "fav_win": 0.58,
-      "sd": 12.12
+      "games": 4721,
+      "pred": 2.45,
+      "actual": 2.38,
+      "fav_win": 0.57,
+      "sd": 12.15
     },
     {
       "bucket": "[5, 10)",
-      "games": 4071,
-      "pred": 7.38,
-      "actual": 7.01,
-      "fav_win": 0.72,
-      "sd": 12.08
+      "games": 3891,
+      "pred": 7.37,
+      "actual": 6.58,
+      "fav_win": 0.71,
+      "sd": 12.14
     },
     {
       "bucket": "[10, 15)",
-      "games": 2954,
-      "pred": 12.35,
-      "actual": 12.1,
-      "fav_win": 0.85,
-      "sd": 12.03
+      "games": 2974,
+      "pred": 12.33,
+      "actual": 11.44,
+      "fav_win": 0.84,
+      "sd": 12.06
     },
     {
       "bucket": "[15, 20)",
-      "games": 1911,
-      "pred": 17.32,
-      "actual": 17.25,
-      "fav_win": 0.93,
-      "sd": 12.38
+      "games": 1964,
+      "pred": 17.36,
+      "actual": 16.64,
+      "fav_win": 0.92,
+      "sd": 12.11
     },
     {
       "bucket": "[20, 30)",
-      "games": 1777,
-      "pred": 24.15,
-      "actual": 24.85,
-      "fav_win": 0.98,
-      "sd": 12.78
+      "games": 1895,
+      "pred": 24.1,
+      "actual": 23.18,
+      "fav_win": 0.97,
+      "sd": 12.95
     },
     {
       "bucket": "[30, 100)",
-      "games": 845,
-      "pred": 37.87,
-      "actual": 41.05,
+      "games": 1021,
+      "pred": 38.59,
+      "actual": 39.18,
       "fav_win": 1.0,
-      "sd": 14.45
+      "sd": 14.37
     }
   ]
 }

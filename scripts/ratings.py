@@ -30,9 +30,12 @@ class Params:
     lam: float = 3.0            # prior strength, in pseudo-games per team (tuned)
     regress: float = 0.9        # share of last season's rating carried over (tuned)
     halflife: float | None = None  # days; None = no recency decay
-    blowout_start: float = 35.0  # margins beyond this get downweighted
+    blowout_start: float = 999.0  # off: discounting blowouts undersold elite teams vs closing lines
     blowout_scale: float = 25.0  # weight = 1 / (1 + (|m|-start)/scale)
     hca_prior: float = 3.0      # pts/100 poss for home offense (fit, lightly shrunk)
+    mult: bool = False          # multiplicative efficiency (fit on log PPP) - compounds in mismatches
+    stretch: float = 0.0        # extra margin per point of projected margin beyond stretch_from
+    stretch_from: float = 10.0
 
 
 @dataclass
@@ -45,13 +48,17 @@ class Ratings:
     mu_t: float
     hca: float
     games: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    mult: bool = False
+    stretch: float = 0.0
+    stretch_from: float = 10.0
 
     def idx(self):
         return {t: i for i, t in enumerate(self.teams)}
 
     def table(self) -> pd.DataFrame:
+        f = np.exp if self.mult else (lambda v: v)
         df = pd.DataFrame({
-            "team_id": self.teams, "adj_o": self.mu + self.off, "adj_d": self.mu + self.deff,
+            "team_id": self.teams, "adj_o": f(self.mu + self.off), "adj_d": f(self.mu + self.deff),
             "adj_t": self.mu_t + self.tempo, "games": self.games})
         df["adj_em"] = df.adj_o - df.adj_d
         df = df[df.team_id != NON_D1_ID].sort_values("adj_em", ascending=False)
@@ -77,7 +84,13 @@ class Ratings:
         poss = self.mu_t + th + ta
         eff_h = self.mu + oh + da + self.hca * loc
         eff_a = self.mu + oa + dh - self.hca * loc
+        if self.mult:
+            eff_h, eff_a = np.exp(eff_h), np.exp(eff_a)
         pts_h, pts_a = eff_h * poss / 100, eff_a * poss / 100
+        if self.stretch:
+            m = pts_h - pts_a
+            extra = self.stretch * np.sign(m) * np.clip(np.abs(m) - self.stretch_from, 0, None)
+            pts_h, pts_a = pts_h + extra / 2, pts_a - extra / 2
         return pd.DataFrame({"pred_home": pts_h, "pred_away": pts_a,
                              "pred_margin": pts_h - pts_a, "pred_total": pts_h + pts_a,
                              "pred_poss": poss})
@@ -113,11 +126,13 @@ def fit(g: pd.DataFrame, p: Params, prior: Ratings | None = None,
                 po[i] = p.regress * prior.off[j]
                 pd_[i] = p.regress * prior.deff[j]
                 pt[i] = 0.8 * prior.tempo[j]
-    mu_prior = prior.mu if prior is not None else 98.0
+    mu_prior = prior.mu if prior is not None else (np.log(98.0) if p.mult else 98.0)
+    hca0 = np.log(1 + p.hca_prior / 95) if p.mult else p.hca_prior
+    kw = dict(mult=p.mult, stretch=p.stretch, stretch_from=p.stretch_from)
     mu_t_prior = prior.mu_t if prior is not None else 70.0
 
     if len(g) == 0:
-        return Ratings(teams, po, pd_, pt, mu_prior, mu_t_prior, p.hca_prior, np.zeros(n))
+        return Ratings(teams, po, pd_, pt, mu_prior, mu_t_prior, hca0, np.zeros(n), **kw)
 
     hi = g.home_id.map(ix).to_numpy(); ai = g.away_id.map(ix).to_numpy()
     loc = 1.0 - g.neutral.to_numpy(dtype=float)
@@ -127,6 +142,8 @@ def fit(g: pd.DataFrame, p: Params, prior: Ratings | None = None,
 
     # ---------- efficiency: 2 rows per game ----------
     y = np.concatenate([100 * g.home_pts.to_numpy() / poss, 100 * g.away_pts.to_numpy() / poss])
+    if p.mult:
+        y = np.log(np.clip(y, 20, None))
     ww = np.concatenate([w, w])
     off_i = np.concatenate([hi, ai]); def_i = np.concatenate([ai, hi])
     lcol = np.concatenate([loc, -loc])
@@ -137,7 +154,7 @@ def fit(g: pd.DataFrame, p: Params, prior: Ratings | None = None,
          (np.concatenate([rows, rows, rows]),
           np.concatenate([off_i, n + def_i, np.full(2 * m, 2 * n)]))),
         shape=(2 * m, 2 * n + 1))
-    prior_vec = np.concatenate([po, pd_, [p.hca_prior]])
+    prior_vec = np.concatenate([po, pd_, [hca0]])
     r = y - mu - X @ prior_vec
     XtW = X.T.multiply(ww)
     A = (XtW @ X).toarray()
@@ -162,7 +179,7 @@ def fit(g: pd.DataFrame, p: Params, prior: Ratings | None = None,
     tempo -= tempo.mean()
 
     gp = np.bincount(np.concatenate([hi, ai]), minlength=n)
-    return Ratings(teams, off, deff, tempo, mu, mu_t, float(hca), gp)
+    return Ratings(teams, off, deff, tempo, mu, mu_t, float(hca), gp, **kw)
 
 
 def season_final(games: pd.DataFrame, season: int, p: Params, cache: dict) -> Ratings | None:

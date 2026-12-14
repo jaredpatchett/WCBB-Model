@@ -5,7 +5,7 @@ Opponent-adjusted efficiency ratings (KenPom/Torvik-style) for D1 women's colleg
 ## How it works
 
 1. **Data**: ESPN team box scores and schedules, pulled from the public SportsDataverse (wehoop) data releases on GitHub. No API key needed.
-2. **Ratings** (`scripts/ratings.py`): a weighted ridge regression fits each team's adjusted offense, defense and tempo, plus home court. Each team is pulled toward a preseason prior (90% of last season's rating). Margins above 35 points are partly downweighted so garbage time doesn't skew the ratings.
+2. **Ratings** (`scripts/ratings.py`): a weighted ridge regression fits each team's adjusted offense, defense and tempo, plus home court. Each team is pulled toward a preseason prior (90% of last season's rating). Blowouts count in full: an earlier version discounted margins over 35 points, and testing against closing lines showed that undersold elite teams.
 3. **Projections**: margin = efficiency difference × projected possessions. Totals are calibrated (raw totals run too spread out). Win and cover probabilities use the backtest error spread, which widens for big mismatches.
 4. **Odds** (optional): if `ODDS_API_KEY` is set, it pulls WNCAAB moneyline, spreads and totals from The Odds API, takes the median line across US books, and computes edges. Every raw odds pull is saved to `logs/odds_log.jsonl`, which is your opener/closer history.
 
